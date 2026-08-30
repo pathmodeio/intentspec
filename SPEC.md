@@ -16,23 +16,76 @@ RFC 2119.
 
 ---
 
-## 1. Document form
+## 1. The model, and the two serializations
 
-An IntentSpec document is either:
+The model is the JSON object described by `schema.json`. Everything else in this section is about
+how that object is written down.
 
-- **A JSON object** conforming to `schema.json`, or
-- **A markdown file with YAML frontmatter** (`intent.md`), where the frontmatter carries schema
-  fields and the body carries the same fields as `##` sections.
+An IntentSpec document is one of:
 
-Both forms describe the same model. A consumer MUST accept the JSON form. A consumer SHOULD accept
-the markdown form, and when it does, section content takes precedence over frontmatter for list
-fields, so that a human editing the readable part of the file is not silently overridden.
+- **JSON.** An object conforming to `schema.json`.
+- **Frontmatter-only markdown (serialization A).** A markdown file whose YAML frontmatter carries
+  the schema fields. The body is free-form and contributes nothing to the model.
+- **Sectioned markdown (serialization B).** A markdown file whose frontmatter carries identity and
+  scalars while `##` sections carry the list fields. This is what `intent.md` usually looks like
+  when a human or an agent writes it by hand.
 
-Section headings for the markdown form are the field's title case: `## Objective`, `## Outcomes`,
-`## Constraints`, `## Edge Cases`, `## Verification`. A renamed heading is not a stylistic choice:
-it makes that section invisible to every consumer of the format.
+Both markdown serializations describe the same model, and a document may mix them. A consumer MUST
+accept JSON. A consumer that reads markdown MUST accept serialization A. A consumer that reads
+markdown SHOULD accept serialization B, and one that claims to read `intent.md` MUST.
 
-## 2. Required fields
+**Validation applies to the normalized object**, not to the file. A markdown document is valid
+when the object produced by section 2 validates against `schema.json`. A validator that reads only
+frontmatter will reject a conforming serialization B document, which is a defect in the validator
+rather than in the document.
+
+## 2. Normalization
+
+To produce the model from a markdown document:
+
+1. Parse the YAML frontmatter, if present. Malformed frontmatter is a parse failure for the whole
+   document; a consumer MUST NOT fall back to reading the body as if the frontmatter were absent.
+2. Remove fenced code blocks and HTML comments from the body before reading structure. Fenced
+   content is examples and payloads, and comments are guidance for the author. Neither is content.
+   A consumer that skips this step will read template instructions as if the author had written
+   them.
+3. Split the remaining body on `##` headings. `###` does not start a section. An `#` heading ends
+   the preceding section without opening a new one.
+4. Resolve each field by the table below.
+
+| Field | Section heading | Resolution |
+|---|---|---|
+| `title` | (the `#` heading) | frontmatter `title`, else frontmatter `userGoal`, else the first `#` heading |
+| `objective` | `## Objective` | **frontmatter wins**; the section is used only when frontmatter has none |
+| `outcomes` | `## Outcomes` | **the section wins when it has at least one list item**; otherwise frontmatter |
+| `constraints` | `## Constraints` | same rule as `outcomes` |
+| `edgeCases` | `## Edge Cases` | same rule as `outcomes` |
+| `healthMetrics` | `## Health Metrics` | same rule as `outcomes` |
+| `verification` | `## Verification` | **the section wins when it yields at least one check**; otherwise frontmatter |
+| everything else | (none) | frontmatter only |
+
+The split is deliberate and is what implementations actually do: a scalar written in frontmatter is
+a declaration and should not be silently overridden by prose, while a list written as readable
+markdown is the part a human edits and must not be silently overridden by a stale frontmatter
+array.
+
+**List item forms.** A list item is a line beginning with `-` or `*`, with an optional `[ ]` or
+`[x]` checkbox that carries no meaning for the model. An `## Edge Cases` item MUST be either
+`**scenario**: expected behavior` or `scenario -> expected behavior`; an item with no expected
+behavior is not an edge case and is dropped.
+
+**Verification.** A `## Verification` section MAY group its items under bold labels
+(`**Fastest check**`, `**Automated test**`, `**Manual check**`, `**Shipped signal**`,
+`**Regression guard**`). Labels are a readability affordance for humans and for tools that
+distinguish kinds of check. In the normalized object, `verification` is an **array of strings**:
+each check's text, in document order, with its label dropped. Consumers that model kinds richly MAY
+retain them internally, but MUST flatten to the array form before validating against
+`schema.json`, which defines no object form.
+
+**Unknown sections** are ignored. A document MAY carry sections the format does not define, such as
+`## Evidence References`, and consumers MUST NOT fail on them.
+
+## 3. Required fields
 
 A document MUST carry `id`, `status`, `objective`, and `outcomes`.
 
@@ -43,6 +96,11 @@ A document MUST carry `id`, `status`, `objective`, and `outcomes`.
 | `objective` | string | Who is affected and what goes wrong for them today. |
 | `outcomes` | array of string | What observably changes. |
 
+`id` and `status` have no section form, so **a sectioned document still needs frontmatter** to be
+valid. A file with sections and no frontmatter is a useful draft and a legitimate authoring
+intermediate, but it is not yet a valid IntentSpec document, and a template that produces one
+SHOULD carry `id` and `status` from the start.
+
 `objective` SHOULD name an affected party and a concrete problem, in the author's own words. "The
 system is slow" is not an objective; "analysts re-filter the weekly export by hand every Monday"
 is. It SHOULD NOT be written to satisfy a validator.
@@ -51,7 +109,7 @@ is. It SHOULD NOT be written to satisfy a validator.
 change genuinely has no user-visible outcome (a pure refactor, tooling, documentation), the
 document SHOULD say so explicitly rather than inventing one.
 
-## 3. Optional fields
+## 4. Optional fields
 
 `version`, `userGoal`, `problemSeverity`, `healthMetrics`, `verification`, `scope`, `constraints`,
 `edgeCases`, `evidence`, `strategicAlignment`, `alignmentNotes`, `createdAt`, `updatedAt`.
@@ -60,7 +118,7 @@ Field types, enums, and nested shapes are normative in `schema.json`, which is t
 authority. Where this prose and the schema disagree, **the schema wins** and the disagreement is a
 defect to report.
 
-Three of these carry meaning that the schema alone does not convey:
+Three carry meaning the schema alone does not convey:
 
 - **`constraints`** are boundaries someone could actually violate, not preferences. "Must never
   double-charge on retry" is a constraint; "should be fast" is not.
@@ -71,17 +129,44 @@ Three of these carry meaning that the schema alone does not convey:
   observable with a stated expected result. "Run the test suite, all green" qualifies; "add tests"
   does not.
 
-## 4. The repo-safe evidence profile
+## 5. Anchoring
 
-**This section is normative for any IntentSpec document committed to a version control
-repository.**
+`evidence[].anchors` MAY reference specific parts of the document, so a requirement can be traced
+to what justified it. The schema defines exactly six forms:
+
+```
+objective
+userGoal
+outcome:N
+constraint:N
+edgeCase:N
+healthMetric:N
+```
+
+`N` is a zero-based index into the corresponding array, and the schema's pattern accepts digits
+only. Consumers that key edge cases by an internal identifier MUST project to the indexed form
+before emitting a document, because an anchor the schema rejects is not portable.
+
+Anchoring is a claim about provenance, and a file cannot vouch for itself. A document MAY record
+that a person or agent confirmed something, but any consumer treating that as *authenticated*
+attribution MUST obtain it from a system that can verify who wrote it. Read from a file alone,
+attribution is a claim, not a fact.
+
+## 6. The repo-safe profile
+
+**Profile version: repo-safe 1.0.** A profile constrains how the format is used in a particular
+environment. It never changes what validates against `schema.json`, and it versions on its own
+schedule, independently of IntentSpec itself.
+
+This profile applies to **any IntentSpec document committed to a version control repository**, and
+a consumer that publishes or commits documents SHOULD declare that it applies it.
 
 `evidence[]` items require a `type` and an `excerpt`. Read literally, that invites pasting the
-source material itself, and for a document that lives in a git repository that is the wrong
-outcome: everyone who clones the repository can read it, permanently, and deleting the line later
-does not remove it from history.
+source material itself, and for a document living in a git repository that is the wrong outcome:
+everyone who clones the repository can read it, permanently, and deleting the line later does not
+remove it from history.
 
-A **repo-safe** IntentSpec document MUST NOT contain:
+Under repo-safe 1.0, a document MUST NOT contain:
 
 - raw customer or user quotes
 - names, email addresses, or other identifiers of individuals
@@ -89,48 +174,40 @@ A **repo-safe** IntentSpec document MUST NOT contain:
 - confidential internal metrics
 - credentials or secrets of any kind
 
-In a repo-safe document, `excerpt` MUST be a summary or a reference rather than source material.
-A ticket identifier, a dashboard name, a link, or a one-line paraphrase carries the same weight for
-a reader and none of the exposure. Where a claim has no evidence behind it yet, it SHOULD be
-labelled as an assumption rather than presented as established.
+`excerpt` MUST be a summary or a reference rather than source material. A ticket identifier, a
+dashboard name, a link, or a one-line paraphrase carries the same weight for a reader and none of
+the exposure. Where a claim has no evidence behind it yet, it SHOULD be labelled an assumption
+rather than presented as established.
 
-This profile does not change the schema, and a document carrying raw excerpts is still schema
-valid. The distinction is where the document lives. An IntentSpec held in a private system of
-record MAY carry full evidence, including quotes and attribution; the same intent, projected into a
+A document carrying raw excerpts remains schema valid and remains a conforming IntentSpec document;
+it simply does not conform to this profile. An IntentSpec held in a private system of record MAY
+carry full evidence, including quotes and attribution; the same intent, projected into a
 repository, carries summaries and references pointing back at it.
 
-Consumers that publish or commit IntentSpec documents SHOULD state which profile they apply.
-
-## 5. Anchoring
-
-`evidence[].anchors` MAY reference specific parts of the document, so a requirement can be traced
-to what justified it. Anchor keys are `objective`, `outcome:<index>`, `constraint:<index>`, and
-`edgeCase:<id>`.
-
-Anchoring is a claim about provenance, and a file cannot vouch for itself. A document MAY record
-that a person or agent confirmed something, but any consumer treating that as *authenticated*
-attribution MUST obtain it from a system that can verify who wrote it. Read from a file alone,
-attribution is a claim, not a fact.
-
-## 6. Versioning
+## 7. Versioning
 
 IntentSpec uses a single published version marker, currently **v1.2**. Additive fields are minor
 versions and do not break existing documents. A field removal or a type change would be a major
 version and has not occurred.
 
+Profiles version separately (section 6), because a profile can add obligations without changing
+what the schema accepts, and conflating the two would make a prose change look like a format
+change.
+
 The version, the schema, this document, and the changelog are edited together. A version bump that
 touches one and not the others is a defect.
 
-## 7. Conformance
+## 8. Conformance
 
 An implementation conforms if it accepts every document under `conformance/valid/` and rejects
-every document under `conformance/invalid/`, each of which states its reason. Run the corpus with
-`npm test` in this repository.
+every document under `conformance/invalid/`, each of which states its reason. The corpus covers
+both serializations, including markdown documents produced by a real authoring template. Run it
+with `npm test`.
 
 Conformance is about the format only. It says nothing about whether a document contains good
 product judgment, which is not a property a schema can check.
 
-## 8. Adapters
+## 9. Adapters
 
 IntentSpec is the upstream format. Adapters carry it into specific workflows:
 
@@ -142,8 +219,6 @@ IntentSpec is the upstream format. Adapters carry it into specific workflows:
 Adapters are independent of the format. Nothing here requires any particular tool, and other
 implementations are welcome.
 
-## 9. Changelog
+## 10. Changelog
 
-- **v1.2** (2026-06-18): adds `scope` and `verification`. Additive, backward compatible.
-- **v1.1** (2026-05-25): adds the typed `evidence` field. Additive, backward compatible.
-- **v1.0** (2026-05-13): initial published version.
+See [CHANGELOG.md](CHANGELOG.md).

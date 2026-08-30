@@ -26,11 +26,30 @@ Added, both optional and backward compatible:
   `userGoal`, `problemSeverity`, `healthMetrics`, `constraints`, `edgeCases`,
   `strategicAlignment`, `alignmentNotes`, `createdAt`, `updatedAt` optional.
 
-## Unversioned clarifications
+## Profiles
 
-Changes to prose that do not alter what validates:
+Profiles version separately from the format. A profile adds obligations without changing what
+`schema.json` accepts, so it cannot be a minor version of IntentSpec, and calling it an
+"unversioned clarification" would be worse: a normative MUST NOT changes what conforms, and a
+change to conformance has to be nameable.
 
-- 2026-08-30: `SPEC.md` section 4 defines the **repo-safe evidence profile** normatively. This is a
-  usage profile, not a schema change: a document carrying raw excerpts is still schema valid, and
-  the profile governs documents committed to a repository. It was added because the schema's
-  required `excerpt` read as an invitation to paste customer material into git.
+### repo-safe 1.0 — 2026-08-30
+
+Applies to any IntentSpec document committed to a version control repository. Forbids raw customer
+quotes, personal identifiers, transcripts, confidential metrics, and secrets; requires `excerpt` to
+be a summary or reference. Documents that carry raw excerpts remain schema valid and remain
+conforming IntentSpec documents; they do not conform to this profile.
+
+Added because the schema requires an `excerpt` on every evidence item and describes it in terms of
+quotes, which read literally invites customer material into a git repository.
+
+## Editorial
+
+Changes to prose that do not alter what validates and add no obligations:
+
+- 2026-08-30: SPEC.md section 1 documents the two markdown serializations, and section 2 specifies
+  normalization and precedence. Both describe behavior implementations already had; the spec had
+  previously described only the frontmatter-carries-everything case, while real templates wrote
+  `##` sections, so tools could disagree about the same file while both claiming conformance.
+- 2026-08-30: SPEC.md section 5 corrects the anchor forms to match the schema's pattern, which
+  accepts six forms with numeric indices. The prose had listed four and used `edgeCase:<id>`.
