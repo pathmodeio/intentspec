@@ -24,6 +24,7 @@ import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import yaml from 'js-yaml';
 import { normalizeMarkdown } from './normalize.mjs';
+import { project, diff } from './corpus-compare.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const schema = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'schema.json'), 'utf-8'));
@@ -77,6 +78,28 @@ for (const f of load('invalid')) {
     } else {
         failures++;
         console.log(`  FAIL  ${f.name} — should be rejected: ${f.reason ?? 'no reason recorded'}`);
+    }
+}
+
+// --- Normalization corpus: what the document SAYS, not just whether it is acceptable ---------
+// Accept/reject fixtures cannot catch two parsers disagreeing about the model while both call a
+// document valid. Every implementation of section 2 runs this same file. See corpus-compare.mjs.
+const corpus = JSON.parse(fs.readFileSync(path.join(HERE, 'normalization-corpus.json'), 'utf-8'));
+console.log('');
+for (const c of corpus.cases) {
+    const result = normalizeMarkdown(c.markdown, (s) => yaml.load(s));
+    if (!result.ok) {
+        failures++;
+        console.log(`  FAIL  normalization: ${c.name} — did not parse: ${result.error}`);
+        continue;
+    }
+    const problems = diff(c.normalized, project(result.doc, corpus.comparedFields));
+    if (problems.length === 0) {
+        console.log(`  ok    normalization: ${c.name}`);
+    } else {
+        failures++;
+        console.log(`  FAIL  normalization: ${c.name}`);
+        for (const p of problems) console.log(`          ${p}`);
     }
 }
 

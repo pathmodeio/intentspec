@@ -70,8 +70,10 @@ markdown is the part a human edits and must not be silently overridden by a stal
 array.
 
 **List item forms.** A list item is a line beginning with `-` or `*`, with an optional `[ ]` or
-`[x]` checkbox that carries no meaning for the model. An `## Edge Cases` item MUST be either
-`**scenario**: expected behavior` or `scenario -> expected behavior`; an item with no expected
+`[x]` checkbox that carries no meaning for the model. An `## Edge Cases` item MUST separate its scenario from its
+expected behavior, in one of these forms, which consumers MUST all accept:
+`**scenario**: expected behavior`, `scenario: expected behavior`,
+`scenario -> expected behavior`, or `scenario → expected behavior`. An item with no expected
 behavior is not an edge case and is dropped.
 
 **Verification.** A `## Verification` section MAY group its items under bold labels
