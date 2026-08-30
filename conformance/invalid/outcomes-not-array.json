@@ -1,0 +1,7 @@
+{
+  "_reason": "'outcomes' must be an array of strings, not a string.",
+  "id": "invalid-003",
+  "status": "draft",
+  "objective": "Analysts re-filter the weekly export by hand every Monday.",
+  "outcomes": "The export respects the active filters"
+}

@@ -1,0 +1,7 @@
+{
+  "_reason": "'status' is not one of draft|validated|approved|shipped|verified.",
+  "id": "invalid-002",
+  "status": "in-progress",
+  "objective": "Analysts re-filter the weekly export by hand every Monday.",
+  "outcomes": ["The export respects the active filters"]
+}

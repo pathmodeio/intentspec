@@ -1,0 +1,6 @@
+{
+  "_reason": "Missing the required 'objective' field.",
+  "id": "invalid-001",
+  "status": "draft",
+  "outcomes": ["Something observable changes"]
+}

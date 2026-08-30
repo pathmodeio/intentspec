@@ -1,0 +1,6 @@
+{
+  "id": "minimal-001",
+  "status": "draft",
+  "objective": "Analysts re-filter the weekly export by hand every Monday because the export ignores the active view filters.",
+  "outcomes": ["The export respects the active filters with no manual re-filtering"]
+}

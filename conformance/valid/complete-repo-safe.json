@@ -1,0 +1,37 @@
+{
+  "id": "complete-001",
+  "version": 3,
+  "status": "approved",
+  "userGoal": "Retry failed evidence syncs automatically",
+  "objective": "Support engineers on the integrations rota lose the first twenty minutes of every shift reconciling overnight sync failures by hand, because a failed run leaves no retry and no alert.",
+  "problemSeverity": "high",
+  "outcomes": [
+    "A failed connector run is retried within one minute with no human touch",
+    "Morning reconciliation drops from about twenty minutes to zero on days with no permanent failure"
+  ],
+  "constraints": ["Permanent failures must never retry silently forever"],
+  "scope": {
+    "inScope": ["Transient connector failures"],
+    "outOfScope": ["Alerting on permanent failures"]
+  },
+  "edgeCases": [
+    {
+      "id": "ec-1",
+      "scenario": "Connector credentials expired",
+      "expectedBehavior": "Retry stops after one attempt and the run is marked needs-attention"
+    }
+  ],
+  "verification": [
+    "Run the test suite, all green",
+    "Force a connector failure in staging and confirm the retry fires within one minute"
+  ],
+  "healthMetrics": ["Retry success rate"],
+  "evidence": [
+    {
+      "id": "INT-4471",
+      "type": "friction",
+      "excerpt": "Ticket INT-4471 and its three linked duplicates: overnight sync failures reconciled by hand.",
+      "anchors": ["objective"]
+    }
+  ]
+}

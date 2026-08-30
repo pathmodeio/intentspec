@@ -1,0 +1,7 @@
+{
+  "id": "no-evidence-001",
+  "status": "draft",
+  "objective": "Operators cannot tell which nightly job failed without opening each log by hand.",
+  "outcomes": ["A failed job is identifiable from the run list alone"],
+  "verification": ["Fail a job in staging and confirm the run list marks it"]
+}

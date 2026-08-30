@@ -1,0 +1,8 @@
+{
+  "_reason": "An evidence item requires both 'type' and 'excerpt'. See SPEC.md section 4: in a repo-safe document the excerpt is a summary or reference, but it must be present.",
+  "id": "invalid-005",
+  "status": "draft",
+  "objective": "Analysts re-filter the weekly export by hand every Monday.",
+  "outcomes": ["The export respects the active filters"],
+  "evidence": [{ "type": "friction" }]
+}

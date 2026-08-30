@@ -1,0 +1,8 @@
+{
+  "_reason": "An edgeCases item requires both 'scenario' and 'expectedBehavior'. A failure mode with no expected behavior is a worry, not an edge case.",
+  "id": "invalid-004",
+  "status": "draft",
+  "objective": "Analysts re-filter the weekly export by hand every Monday.",
+  "outcomes": ["The export respects the active filters"],
+  "edgeCases": [{ "scenario": "The saved view was deleted" }]
+}

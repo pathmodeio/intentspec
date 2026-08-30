@@ -1,0 +1,15 @@
+{
+  "name": "intentspec",
+  "version": "1.2.0",
+  "private": true,
+  "description": "IntentSpec: an open format for product intent",
+  "type": "module",
+  "scripts": {
+    "test": "node conformance/run.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}
