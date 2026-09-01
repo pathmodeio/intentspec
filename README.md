@@ -6,6 +6,8 @@ it is done, and how anyone will know it worked.
 Its conventional file is **`intent.md`**. If you only take one thing from this repository, take the
 filename and the four questions.
 
+This repository uses the format for its own product boundary: [read its intent.md](intent.md).
+
 - **Specification:** [SPEC.md](SPEC.md) (v1.2, normative)
 - **JSON Schema:** [schema.json](schema.json), also served at `https://intentspec.org/schema.json`
 - **Human-readable site:** [intentspec.org](https://intentspec.org)
