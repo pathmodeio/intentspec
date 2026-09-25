@@ -49,7 +49,7 @@ Other adapters are welcome, including ones nobody here wrote.
 ## Repo-safe evidence
 
 `intent.md` usually lives in a git repository, which means everyone who clones it can read it,
-permanently. [SPEC.md section 4](SPEC.md#4-the-repo-safe-evidence-profile) defines the **repo-safe
+permanently. [SPEC.md section 6](SPEC.md#6-the-repo-safe-profile) defines the **repo-safe
 profile** normatively: summaries and references in the committed file, raw evidence and
 authenticated attribution somewhere that can actually protect them.
 

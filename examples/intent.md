@@ -29,7 +29,7 @@ They find out from the customer.
 ## Evidence References
 
 <!--
-Repo-safe profile (SPEC.md section 4): summaries and references only. This file is committed, so
+Repo-safe profile (SPEC.md section 6): summaries and references only. This file is committed, so
 no raw customer quotes, no names, no transcripts, no internal metrics. If a claim has no evidence
 behind it yet, label it as an assumption.
 -->
