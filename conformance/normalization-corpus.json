@@ -153,6 +153,50 @@
       }
     },
     {
+      "name": "heading aliases: ## Problem and ## Proposed outcome stand in for absent canonical headings",
+      "why": "Claude Academy's intent.md vocabulary. An alias only decides which section carries a field; the field's own precedence rule applies to that section unchanged.",
+      "markdown": "---\nid: n\nstatus: draft\n---\n\n# Title N\n\n## Problem\n\nCustomers cannot check shipment status without phoning support.\n\n## Proposed outcome\n\n- Customers see shipment status in their account\n- Support calls about shipment status fall by half\n",
+      "normalized": {
+        "title": "Title N",
+        "objective": "Customers cannot check shipment status without phoning support.",
+        "outcomes": [
+          "Customers see shipment status in their account",
+          "Support calls about shipment status fall by half"
+        ]
+      }
+    },
+    {
+      "name": "heading aliases: ## Why carries the objective, and ## What is not an outcomes alias",
+      "why": "The What/Why shape of widely shared ADLC explainers. Why states the reason the work matters, which is the objective's job. What usually states the solution, and an outcome is the observable result, so What stays an unknown section and contributes nothing.",
+      "markdown": "---\nid: o\nstatus: draft\n---\n\n# Feature: Customer Insights\n\n## What\nBuild a dashboard for customer insights.\n\n## Why\nHelp teams make faster decisions.\n\n## Constraints\n- Use existing data pipelines\n- Keep within current infrastructure\n- No PII exposure\n",
+      "normalized": {
+        "title": "Feature: Customer Insights",
+        "objective": "Help teams make faster decisions.",
+        "constraints": [
+          "Use existing data pipelines",
+          "Keep within current infrastructure",
+          "No PII exposure"
+        ]
+      }
+    },
+    {
+      "name": "heading aliases: ## Problem outranks ## Why, and aliases never merge",
+      "why": "Aliases resolve in a fixed order and the first heading present is the section. Concatenating them would make the objective depend on how many near-synonyms an author happened to write.",
+      "markdown": "---\nid: p\nstatus: draft\n---\n\n# Title P\n\n## Why\n\nfrom the why section\n\n## Problem\n\nfrom the problem section\n",
+      "normalized": {
+        "title": "Title P",
+        "objective": "from the problem section"
+      }
+    },
+    {
+      "name": "heading aliases: a present canonical heading wins even when it is empty",
+      "why": "Aliases are a compatibility path for documents that do not use the canonical vocabulary. A document that writes ## Objective is using it, so that heading is the section even when it is empty, and an alias beneath it does not fill the field.",
+      "markdown": "---\nid: q\nstatus: draft\n---\n\n# Title Q\n\n## Objective\n\n## Why\n\nfrom the why section\n",
+      "normalized": {
+        "title": "Title Q"
+      }
+    },
+    {
       "name": "serialization A: frontmatter carries everything and the body is narrative",
       "why": "The original serialization must keep working unchanged.",
       "markdown": "---\nid: m\nstatus: validated\ntitle: Title M\nobjective: Everything lives in frontmatter here.\noutcomes:\n  - the frontmatter outcome\nconstraints:\n  - must never double-charge\n---\n\nFree-form narrative that contributes nothing to the model.\n",

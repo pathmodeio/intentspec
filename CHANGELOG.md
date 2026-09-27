@@ -6,6 +6,21 @@ existing documents; a field removal or type change would be major and has not oc
 The version marker, `schema.json`, `SPEC.md`, and this file are edited together. A bump that
 touches one and not the others is a defect.
 
+## Unreleased
+
+Normalization (SPEC.md section 2), no schema change:
+
+- Heading aliases. `objective` is read from `## Objective`, else `## Problem`, else `## Why`;
+  `outcomes` from `## Outcomes`, else `## Proposed outcome`. The first heading present is the
+  section, even when empty, and aliases never merge. `## What` is not an alias.
+- Effect on existing documents: one that wrote its objective or outcomes only under an alias
+  heading now normalizes with that field instead of without it. One with frontmatter `outcomes`
+  and a `## Proposed outcome` list but no `## Outcomes` now takes its outcomes from the list, by
+  the same rule `## Outcomes` already follows. A document using the canonical headings is
+  unchanged.
+- The normalization corpus gains four cases pinning the order, the no-merge rule, the empty
+  canonical heading, and `## What` staying unknown.
+
 ## v1.2 — 2026-06-18
 
 Added, both optional and backward compatible:

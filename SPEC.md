@@ -56,8 +56,8 @@ To produce the model from a markdown document:
 | Field | Section heading | Resolution |
 |---|---|---|
 | `title` | (the `#` heading) | frontmatter `title`, else frontmatter `userGoal`, else the first `#` heading |
-| `objective` | `## Objective` | **frontmatter wins**; the section is used only when frontmatter has none |
-| `outcomes` | `## Outcomes` | **the section wins when it has at least one list item**; otherwise frontmatter |
+| `objective` | `## Objective`, else `## Problem`, else `## Why` | **frontmatter wins**; the section is used only when frontmatter has none |
+| `outcomes` | `## Outcomes`, else `## Proposed outcome` | **the section wins when it has at least one list item**; otherwise frontmatter |
 | `constraints` | `## Constraints` | same rule as `outcomes` |
 | `edgeCases` | `## Edge Cases` | same rule as `outcomes` |
 | `healthMetrics` | `## Health Metrics` | same rule as `outcomes` |
@@ -68,6 +68,15 @@ The split is deliberate and is what implementations actually do: a scalar writte
 a declaration and should not be silently overridden by prose, while a list written as readable
 markdown is the part a human edits and must not be silently overridden by a stale frontmatter
 array.
+
+**Heading aliases.** Where the table lists several headings, they are tried in the order given and
+the first one present in the document is the field's section, even when that section is empty. A
+canonical heading therefore always beats its aliases, and aliases never merge: a document with both
+`## Problem` and `## Why` takes its objective from `## Problem` alone. The field's own rule then
+applies to that section unchanged. `## Problem` and `## Proposed outcome` are the headings of
+Anthropic's Claude Academy intent.md lesson; `## Why` is the What/Why shape of the explainers
+built on it. `## What` is deliberately not an alias for `## Outcomes`: it usually states the
+solution, and an outcome is the observable result, so it is an unknown section like any other.
 
 **List item forms.** A list item is a line beginning with `-` or `*`, with an optional `[ ]` or
 `[x]` checkbox that carries no meaning for the model. An `## Edge Cases` item MUST separate its scenario from its
