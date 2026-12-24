@@ -7,7 +7,7 @@
  * would pass every JSON fixture here and still reject a real `intent.md`.
  *
  * Markdown fixtures are normalized by `normalize.mjs` (the reference implementation of SPEC.md
- * section 2) and then validated with ajv, exactly as the prose says.
+ * section 5), validated with ajv, and then checked for anchors that point at nothing.
  *
  * Each invalid fixture carries a reason, so a failure reads as a sentence rather than a schema
  * path: `_reason` in JSON, an HTML comment `<!-- _reason: ... -->` in markdown. Neither reaches
@@ -25,13 +25,20 @@ import addFormats from 'ajv-formats';
 import yaml from 'js-yaml';
 import { normalizeMarkdown } from './normalize.mjs';
 import { project, diff } from './corpus-compare.mjs';
+import { unresolvedAnchors } from './anchors.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const schema = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'schema.json'), 'utf-8'));
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
-const validate = ajv.compile(schema);
+const matchesSchema = ajv.compile(schema);
+
+/** Why a normalized document is invalid: the schema first, then what a schema cannot express. */
+function problemsOf(doc) {
+    if (!matchesSchema(doc)) return ajv.errorsText(matchesSchema.errors);
+    return unresolvedAnchors(doc).join(', ');
+}
 
 /** @returns {{name, doc?, reason?, parseError?}} */
 function loadFixture(dir, file) {
@@ -63,16 +70,16 @@ for (const f of load('valid')) {
     if (f.parseError) {
         failures++;
         console.log(`  FAIL  ${f.name} — should be valid, but failed to parse: ${f.parseError}`);
-    } else if (validate(f.doc)) {
+    } else if (!problemsOf(f.doc)) {
         console.log(`  ok    ${f.name}`);
     } else {
         failures++;
-        console.log(`  FAIL  ${f.name} — should be valid, but: ${ajv.errorsText(validate.errors)}`);
+        console.log(`  FAIL  ${f.name} — should be valid, but: ${problemsOf(f.doc)}`);
     }
 }
 
 for (const f of load('invalid')) {
-    const rejected = f.parseError ? true : !validate(f.doc);
+    const rejected = f.parseError ? true : !!problemsOf(f.doc);
     if (rejected) {
         console.log(`  ok    ${f.name}  (${f.reason ?? 'no reason recorded'})`);
     } else {
@@ -83,14 +90,16 @@ for (const f of load('invalid')) {
 
 // --- Normalization corpus: what the document SAYS, not just whether it is acceptable ---------
 // Accept/reject fixtures cannot catch two parsers disagreeing about the model while both call a
-// document valid. Every implementation of section 2 runs this same file. See corpus-compare.mjs.
+// document valid. Every implementation of section 5 runs this same file. See corpus-compare.mjs.
 const corpus = JSON.parse(fs.readFileSync(path.join(HERE, 'normalization-corpus.json'), 'utf-8'));
 console.log('');
 for (const c of corpus.cases) {
     const result = normalizeMarkdown(c.markdown, (s) => yaml.load(s));
-    if (!result.ok) {
-        failures++;
-        console.log(`  FAIL  normalization: ${c.name} — did not parse: ${result.error}`);
+    if (!result.ok || c.error) {
+        const expected = !result.ok && c.error;
+        if (!expected) failures++;
+        console.log(expected ? `  ok    normalization: ${c.name}`
+            : `  FAIL  normalization: ${c.name} — ${result.ok ? 'must not parse, but did' : `did not parse: ${result.error}`}`);
         continue;
     }
     const problems = diff(c.normalized, project(result.doc, corpus.comparedFields));

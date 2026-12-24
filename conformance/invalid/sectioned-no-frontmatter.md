@@ -1,4 +1,4 @@
-<!-- _reason: Sections carry the lists, but id and status have no section form, so this is not yet a valid document. SPEC.md section 3. -->
+<!-- _reason: Sections carry the lists, but id and status have no section form, so this is not yet a valid document. SPEC.md section 4. -->
 # Retry failed syncs
 
 ## Objective

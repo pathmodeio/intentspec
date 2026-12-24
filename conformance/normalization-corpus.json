@@ -1,6 +1,6 @@
 {
-  "$comment": "Markdown in, exact normalized object out. Every implementation of SPEC.md section 2 runs this same file and must produce these objects, so semantic parity is enforceable rather than conventional. Accept/reject fixtures cannot do this job: two parsers can agree that a document is valid while disagreeing about what it says. Implementations MAY model verification kinds richly, but section 2 requires flattening to the array form, so each runner projects its parser's output onto the fields below and compares deep-equal. Fields a parser adds beyond these (identifiers, source markers, internal state) are ignored.",
-  "specVersion": "v1.2",
+  "$comment": "Markdown in, exact normalized object out. Every implementation of SPEC.md section 5 runs this same file and must produce these objects, so semantic parity is enforceable rather than conventional. Accept/reject fixtures cannot do this job: two parsers can agree that a document is valid while disagreeing about what it says. Implementations MAY model verification kinds richly, but section 5 requires flattening to the array form, so each runner projects its parser's output onto the fields below and compares deep-equal. Fields a parser adds beyond these (identifiers, source markers, internal state) are ignored. A case with \"error\": true must fail to parse, and has no normalized object.",
+  "specVersion": "v1.3",
   "comparedFields": [
     "title",
     "objective",
@@ -8,6 +8,7 @@
     "constraints",
     "edgeCases",
     "healthMetrics",
+    "scope",
     "verification"
   ],
   "cases": [
@@ -50,6 +51,18 @@
         "outcomes": [
           "kept from frontmatter"
         ]
+      }
+    },
+    {
+      "name": "an explicit empty list is kept, and a missing field stays missing",
+      "why": "An empty list says the author considered the field and found nothing. A missing field says nothing. An empty section adds nothing to either.",
+      "markdown": "---\nid: d2\nstatus: draft\noutcomes:\n  - kept\nedgeCases: []\n---\n\n# Title D2\n\n## Edge Cases\n\n## Constraints\n",
+      "normalized": {
+        "title": "Title D2",
+        "outcomes": [
+          "kept"
+        ],
+        "edgeCases": []
       }
     },
     {
@@ -105,7 +118,7 @@
     {
       "name": "edge cases accept every documented pair form and drop items with no expected behavior",
       "why": "A failure mode with no expected behavior is a worry, not an edge case. The four forms are pinned because the reference and the shipped parsers silently disagreed about ASCII `->` versus `:` until this corpus caught it.",
-      "markdown": "---\nid: j\nstatus: draft\n---\n\n# Title J\n\n## Edge Cases\n\n- **Credentials expired**: retry stops after one attempt\n- Disk full -> the run is marked needs-attention\n- Quota exceeded \u2192 the run is queued\n- Token rotated: the next run re-authenticates\n- Something vague with no expected behavior\n",
+      "markdown": "---\nid: j\nstatus: draft\n---\n\n# Title J\n\n## Edge Cases\n\n- **Credentials expired**: retry stops after one attempt\n- Disk full -> the run is marked needs-attention\n- Quota exceeded → the run is queued\n- Token rotated: the next run re-authenticates\n- Something vague with no expected behavior\n",
       "normalized": {
         "title": "Title J",
         "edgeCases": [
@@ -197,6 +210,129 @@
       }
     },
     {
+      "name": "a wrapped list item is read whole",
+      "why": "Cutting an item at its first line can reverse its meaning: this constraint would read as a flat ban.",
+      "markdown": "---\nid: s\nstatus: draft\n---\n\n# Title S\n\n## Outcomes\n\n- A customer sees the full price\n  before paying\n\n## Constraints\n\n- Never charge a card\nunless the customer confirms the amount\n- Never store a card number\n\n## Edge Cases\n\n- **Card expired**: keep the basket\n  and ask for another card\n\n## Verification\n\n- Pay with an expired card\n  and confirm the basket is kept\n",
+      "normalized": {
+        "title": "Title S",
+        "outcomes": [
+          "A customer sees the full price before paying"
+        ],
+        "constraints": [
+          "Never charge a card unless the customer confirms the amount",
+          "Never store a card number"
+        ],
+        "edgeCases": [
+          {
+            "scenario": "Card expired",
+            "expectedBehavior": "keep the basket and ask for another card"
+          }
+        ],
+        "verification": [
+          "Pay with an expired card and confirm the basket is kept"
+        ]
+      }
+    },
+    {
+      "name": "spaces inside a line are kept",
+      "why": "Two spaces can be part of a file name. Read as one, a limit on this file would name another.",
+      "markdown": "---\nid: s\nstatus: draft\n---\n\n# Keep Order  History.csv\n\n## Outcomes\n\n- The report opens Order  History.csv\n\n## Constraints\n\n- Never delete Order  History.csv  \n   or Order\tHistory.csv\n\n## Scope\n\n**Out of scope:**\n- Order  History.csv\n\n## Edge Cases\n\n- **Order  History.csv is missing**: ask for Order  History.csv\n\n## Verification\n\n- Open Order  History.csv\n",
+      "normalized": {
+        "title": "Keep Order  History.csv",
+        "outcomes": [
+          "The report opens Order  History.csv"
+        ],
+        "constraints": [
+          "Never delete Order  History.csv or Order\tHistory.csv"
+        ],
+        "scope": {
+          "outOfScope": [
+            "Order  History.csv"
+          ]
+        },
+        "edgeCases": [
+          {
+            "scenario": "Order  History.csv is missing",
+            "expectedBehavior": "ask for Order  History.csv"
+          }
+        ],
+        "verification": [
+          "Open Order  History.csv"
+        ]
+      }
+    },
+    {
+      "name": "a heading or a label ends a list item, and a label can say anything",
+      "why": "Folding the next label into the check above it changes what the check says. Dropping items under an unfamiliar label loses them.",
+      "markdown": "---\nid: t\nstatus: draft\n---\n\n# Title T\n\n## Constraints\n\n- Never charge twice\n### Storage\n- Never store a card number\n\n## Verification\n\n**Fastest check**\n- Run the payment tests\n**Smoke test**:\n- Pay once in staging\n",
+      "normalized": {
+        "title": "Title T",
+        "constraints": [
+          "Never charge twice",
+          "Never store a card number"
+        ],
+        "verification": [
+          "Run the payment tests",
+          "Pay once in staging"
+        ]
+      }
+    },
+    {
+      "name": "prose around list items is not an item",
+      "why": "A paragraph between items is context. Counting it as an item also moves every index an anchor points at.",
+      "markdown": "---\nid: t2\nstatus: draft\n---\n\n# Title T2\n\n## Constraints\n\n- Never charge twice\n\nWritten by the payments team.\n\n- Never store a card number\n",
+      "normalized": {
+        "title": "Title T2",
+        "constraints": [
+          "Never charge twice",
+          "Never store a card number"
+        ]
+      }
+    },
+    {
+      "name": "scope: a section is read when the frontmatter names nothing",
+      "why": "Tools that skip this section leave an agent without the boundary the author wrote.",
+      "markdown": "---\nid: u\nstatus: draft\nscope:\n  inScope: []\n---\n\n# Title U\n\n## Scope\n\nWhat this change may touch.\n\n**In scope:**\n- Card payments\n  in the web shop\n\n**Out of scope:**\n- [ ] Invoices\n- Refunds\n",
+      "normalized": {
+        "title": "Title U",
+        "scope": {
+          "inScope": [
+            "Card payments in the web shop"
+          ],
+          "outOfScope": [
+            "Invoices",
+            "Refunds"
+          ]
+        }
+      }
+    },
+    {
+      "name": "scope: the frontmatter wins over the section",
+      "why": "Two tools that disagree here give an agent two different boundaries.",
+      "markdown": "---\nid: v\nstatus: draft\nscope:\n  outOfScope:\n    - Billing\n---\n\n# Title V\n\n## Scope\n\n**In scope:**\n- Card payments\n\n**Out of scope:**\n- Invoices\n",
+      "normalized": {
+        "title": "Title V",
+        "scope": {
+          "outOfScope": [
+            "Billing"
+          ]
+        }
+      }
+    },
+    {
+      "name": "scope: items under another label, or under none, are ignored",
+      "why": "An item belongs to the label above it. A note must not become a limit, or a permission.",
+      "markdown": "---\nid: w\nstatus: draft\n---\n\n# Title W\n\n## Scope\n\n- Under no label\n\n**In scope:**\n- Card payments\n\n**Open questions**\n- Should refunds follow?\n",
+      "normalized": {
+        "title": "Title W",
+        "scope": {
+          "inScope": [
+            "Card payments"
+          ]
+        }
+      }
+    },
+    {
       "name": "serialization A: frontmatter carries everything and the body is narrative",
       "why": "The original serialization must keep working unchanged.",
       "markdown": "---\nid: m\nstatus: validated\ntitle: Title M\nobjective: Everything lives in frontmatter here.\noutcomes:\n  - the frontmatter outcome\nconstraints:\n  - must never double-charge\n---\n\nFree-form narrative that contributes nothing to the model.\n",
@@ -210,6 +346,349 @@
           "must never double-charge"
         ]
       }
+    },
+    {
+      "name": "healthMetrics: the section wins over the frontmatter array",
+      "why": "The same rule as outcomes. Until this case, a tool could ignore the section and still pass.",
+      "markdown": "---\nid: x\nstatus: draft\nhealthMetrics:\n  - stale\n---\n\n## Health Metrics\n\n- Page load stays under 2 seconds\n",
+      "normalized": {
+        "healthMetrics": [
+          "Page load stays under 2 seconds"
+        ]
+      }
+    },
+    {
+      "name": "a label, a rule, a quote or another kind of list ends an item",
+      "why": "Folding any of these into the item above changes what the item says, and usually what a constraint forbids.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- The export has the filtered rows\n---\nNot part of it\n- The file opens in Excel\n> A quote from a customer\n\n## Constraints\n\n- Never drop a column\n**Open questions**\n- Keep the file name\n1. First check the header\n- Keep the date format\n+ Maybe later\n* * *\n",
+      "normalized": {
+        "outcomes": [
+          "The export has the filtered rows",
+          "The file opens in Excel"
+        ],
+        "constraints": [
+          "Never drop a column",
+          "Keep the file name",
+          "Keep the date format"
+        ]
+      }
+    },
+    {
+      "name": "an indented bold line is still the text of its item",
+      "why": "Only under Scope and Verification does a label group items wherever it stands. Here the bold word is what makes the sentence a ban.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Constraints\n\n- Store the card number\n  **never**\n",
+      "normalized": {
+        "constraints": [
+          "Store the card number **never**"
+        ]
+      }
+    },
+    {
+      "name": "under Scope and Verification a label ends an item even when it is indented",
+      "why": "Read as text, the label would become part of the check above it, and the limit below it would lose its meaning.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Scope\n\n  **In scope:**\n  - Card payments\n  **Out of scope:**\n  - Invoices\n\n## Verification\n\n**Fastest check**\n- Run the payment tests\n  **Manual check**\n- Pay once in staging\n  **Later**:\n  see the plan\n",
+      "normalized": {
+        "scope": {
+          "inScope": [
+            "Card payments"
+          ],
+          "outOfScope": [
+            "Invoices"
+          ]
+        },
+        "verification": [
+          "Run the payment tests",
+          "Pay once in staging"
+        ]
+      }
+    },
+    {
+      "name": "verification keeps document order, whatever the labels",
+      "why": "The labels are dropped, so the order is all that is left of how the author arranged the checks.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Verification\n\n- Look at the page\n\n**Smoke test**\n- Pay once in staging\n\n**Fastest check:**\n- Run the payment tests\n",
+      "normalized": {
+        "verification": [
+          "Look at the page",
+          "Pay once in staging",
+          "Run the payment tests"
+        ]
+      }
+    },
+    {
+      "name": "an empty marker is not an item, and it ends the one above",
+      "why": "An empty item is a line that was started or cleared. It must not become an outcome called \"[ ]\", or join its neighbours.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- The export has the filtered rows\n-\nnot part of it\n- [ ]\n- [x]\n-\tThe file opens in Excel\n-not an item\n",
+      "normalized": {
+        "outcomes": [
+          "The export has the filtered rows",
+          "The file opens in Excel -not an item"
+        ]
+      }
+    },
+    {
+      "name": "an indented item counts like any other",
+      "why": "Nesting carries no meaning, so a nested limit is a limit.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Constraints\n\n- Never charge twice\n  - Never store a card number\n    * Never log one\n",
+      "normalized": {
+        "constraints": [
+          "Never charge twice",
+          "Never store a card number",
+          "Never log one"
+        ]
+      }
+    },
+    {
+      "name": "headings are matched exactly, including case",
+      "why": "Two tools that differ here disagree about whether the file has outcomes at all.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## outcomes\n\n- Not read\n\n## Outcomes:\n\n- Not read either\n\n### Outcomes\n\n- Nor this\n\n##Outcomes\n\n- Nor this one\n\n## Constraints   \n\n- Read\n",
+      "normalized": {
+        "constraints": [
+          "Read"
+        ]
+      }
+    },
+    {
+      "name": "the last of two equal headings counts",
+      "why": "Merging them, or taking the first, would keep a list the author replaced.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- First\n\n## Outcomes\n\n- Second\n",
+      "normalized": {
+        "outcomes": [
+          "Second"
+        ]
+      }
+    },
+    {
+      "name": "a # heading or a ## without text ends a section",
+      "why": "Otherwise the items under the next part of the document become outcomes.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n# Title X\n\n## Outcomes\n\n- One\n\n# Appendix\n\n- Not an outcome\n\n## Constraints\n\n- Two\n\n##\n\n- Not a constraint\n",
+      "normalized": {
+        "title": "Title X",
+        "outcomes": [
+          "One"
+        ],
+        "constraints": [
+          "Two"
+        ]
+      }
+    },
+    {
+      "name": "the title is the first # heading that has text",
+      "why": "A reader that searches across lines takes the next paragraph as the name of the document.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n#\n\nA paragraph\n\n#hashtag\n\n# The title\n\n# Another one\n",
+      "normalized": {
+        "title": "The title"
+      }
+    },
+    {
+      "name": "a fence is closed only by the same marker, at least as long, with nothing after it",
+      "why": "Closing it early turns the rest of an example into outcomes.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- One\n\n````markdown\n- example\n```\n- example\n~~~~\n- example\n```` still inside\n- example\n````\n\n~~~\n- example\n```\n- example\n~~~~~\n\n- Two\n",
+      "normalized": {
+        "outcomes": [
+          "One",
+          "Two"
+        ]
+      }
+    },
+    {
+      "name": "an indented fence is a fence",
+      "why": "Examples usually sit under the item they belong to.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- One\n\n    ```yaml\n    - example\n    ```\n\n- Two\n",
+      "normalized": {
+        "outcomes": [
+          "One",
+          "Two"
+        ]
+      }
+    },
+    {
+      "name": "code between backticks on one line opens no fence",
+      "why": "Reading it as an opening fence would hide the rest of the document.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n```npm test``` prints a summary\n\n- One\n",
+      "normalized": {
+        "outcomes": [
+          "One"
+        ]
+      }
+    },
+    {
+      "name": "a fence that is never closed runs to the end",
+      "why": "This is what a Markdown renderer shows the author.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- One\n\n```\n## Constraints\n\n- example\n",
+      "normalized": {
+        "outcomes": [
+          "One"
+        ]
+      }
+    },
+    {
+      "name": "a comment that is never closed runs to the end",
+      "why": "This is what a Markdown renderer shows the author.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- One\n\n<!-- Write the constraints here\n\n## Constraints\n\n- example\n",
+      "normalized": {
+        "outcomes": [
+          "One"
+        ]
+      }
+    },
+    {
+      "name": "fences are removed before comments",
+      "why": "A comment marker inside an example must not open a comment that hides the real text after it.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n```html\n<!--\n```\n\n- One\n\n<!-- a note -->\n\n- Two\n",
+      "normalized": {
+        "outcomes": [
+          "One",
+          "Two"
+        ]
+      }
+    },
+    {
+      "name": "a line that held only a comment is blank, and a removed fence leaves nothing",
+      "why": "The first ends the item above it, the second does not. Tools have to agree on where an item stops.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Outcomes\n\n- One\n<!-- a note -->\nnot part of one\n- Two\n```\nexample\n```\nand the rest of two\n- Three <!-- a note --> goes on\n",
+      "normalized": {
+        "outcomes": [
+          "One",
+          "Two and the rest of two",
+          "Three  goes on"
+        ]
+      }
+    },
+    {
+      "name": "edge cases: the bold text is the scenario, whichever separator follows it",
+      "why": "A scenario may contain a colon or an arrow of its own. Bold text is how an author says where it ends.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Edge Cases\n\n- **Offline:** queue the request\n- **Export at 10:30** -> wait for the backup\n- **a -> b** → keep both\n- **Disk full** : show the free space\n- **Bold** start: the first separator still splits\n",
+      "normalized": {
+        "edgeCases": [
+          {
+            "scenario": "Offline",
+            "expectedBehavior": "queue the request"
+          },
+          {
+            "scenario": "Export at 10:30",
+            "expectedBehavior": "wait for the backup"
+          },
+          {
+            "scenario": "a -> b",
+            "expectedBehavior": "keep both"
+          },
+          {
+            "scenario": "Disk full",
+            "expectedBehavior": "show the free space"
+          },
+          {
+            "scenario": "**Bold** start",
+            "expectedBehavior": "the first separator still splits"
+          }
+        ]
+      }
+    },
+    {
+      "name": "edge cases: without bold text, the first separator splits the item",
+      "why": "The rule has to be the same everywhere, even where the bold form would have been clearer.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Edge Cases\n\n- Offline -> show this message: try again later\n- Export at 10:30 -> wait\n- No behavior ->\n",
+      "normalized": {
+        "edgeCases": [
+          {
+            "scenario": "Offline",
+            "expectedBehavior": "show this message: try again later"
+          },
+          {
+            "scenario": "Export at 10",
+            "expectedBehavior": "30 -> wait"
+          }
+        ]
+      }
+    },
+    {
+      "name": "scope: labels count in any case and with more text after them",
+      "why": "Missing one would lift every limit under it.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Scope\n\n**in scope (first release)**\n- Card payments\n\n**OUT OF SCOPE:** for now\n- Invoices\n\n**Out of scope for good**:\n- Crypto\n",
+      "normalized": {
+        "scope": {
+          "inScope": [
+            "Card payments"
+          ],
+          "outOfScope": [
+            "Invoices",
+            "Crypto"
+          ]
+        }
+      }
+    },
+    {
+      "name": "scope: a repeated label continues the same list, and text after it is not an item",
+      "why": "Folding that text into the last item above would change the limit.",
+      "markdown": "---\nid: x\nstatus: draft\n---\n\n## Scope\n\n**Out of scope:**\n- Invoices\n**Out of scope:** until spring\nsee the roadmap\n- Refunds\n",
+      "normalized": {
+        "scope": {
+          "outOfScope": [
+            "Invoices",
+            "Refunds"
+          ]
+        }
+      }
+    },
+    {
+      "name": "line endings and a byte order mark change nothing",
+      "why": "The same file saved on Windows must say the same.",
+      "markdown": "\ufeff---\r\nid: x\r\nstatus: draft\r\ntitle: From frontmatter\r\n---\r\n\r\n# Title X\r\n\r\n## Objective\r\n\r\nFirst line\r\nsecond line\r\n\r\n## Outcomes\r\n\r\n- One\r\n  goes on\r\n- [ ]\r\n\r\n## Constraints\r\n\r\n- Two\r\n",
+      "normalized": {
+        "title": "From frontmatter",
+        "objective": "First line\nsecond line",
+        "outcomes": [
+          "One goes on"
+        ],
+        "constraints": [
+          "Two"
+        ]
+      }
+    },
+    {
+      "name": "spaces after the frontmatter dashes do not count",
+      "why": "Nobody can see them. A file that opens with them would otherwise lose everything the frontmatter says.",
+      "markdown": "---  \nid: x\nstatus: draft\nobjective: from frontmatter\n---\t\n\n## Outcomes\n\n- One\n",
+      "normalized": {
+        "objective": "from frontmatter",
+        "outcomes": [
+          "One"
+        ]
+      }
+    },
+    {
+      "name": "frontmatter may be empty",
+      "why": "It declares nothing, which is not an error. The document is invalid later, for want of an id.",
+      "markdown": "---\n---\n\n# Title X\n\n## Outcomes\n\n- One\n",
+      "normalized": {
+        "title": "Title X",
+        "outcomes": [
+          "One"
+        ]
+      }
+    },
+    {
+      "name": "frontmatter that is never closed is a parse failure",
+      "why": "Reading the body anyway would drop everything the frontmatter declared, its limits included.",
+      "markdown": "---\nid: x\nstatus: draft\nobjective: from frontmatter\n----\n\n## Outcomes\n\n- One\n",
+      "error": true
+    },
+    {
+      "name": "frontmatter that is never closed is a parse failure, even when all of it is YAML",
+      "why": "It is not known where the author meant it to end.",
+      "markdown": "---\nid: x\nstatus: draft\nobjective: from frontmatter\noutcomes:\n  - One\n",
+      "error": true
+    },
+    {
+      "name": "frontmatter that is not YAML is a parse failure",
+      "why": "Reading the body anyway would drop everything the frontmatter declared, its limits included.",
+      "markdown": "---\nid: x\nscope: {outOfScope: [Billing\n---\n\n## Outcomes\n\n- One\n",
+      "error": true
+    },
+    {
+      "name": "frontmatter that is a list or plain text is a parse failure",
+      "why": "It parses as YAML but declares no field, so whatever the author meant is lost.",
+      "markdown": "---\n- id: x\n- status: draft\n---\n\n## Outcomes\n\n- One\n",
+      "error": true
     }
   ]
 }

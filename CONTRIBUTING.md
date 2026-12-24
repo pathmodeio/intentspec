@@ -5,8 +5,9 @@ product intent belong in a tool or an adapter rather than in the format everyone
 
 ## What is welcome
 
-- **Corrections.** Anywhere `SPEC.md` and `schema.json` disagree, that is a defect. The schema is
-  the machine-readable authority; open an issue and say which one you believe is right.
+- **Corrections.** Anywhere `SPEC.md` and `schema.json` disagree, that is a defect. The schema
+  decides field names, types and enums, and `SPEC.md` decides everything else. Open an issue and say
+  which one you believe is right.
 - **Conformance fixtures.** A document that you think should validate and does not, or the
   reverse, is the most useful possible report. Add it to `conformance/` with a `_reason`.
 - **Adapters.** If you carry IntentSpec into another workflow, open an issue and we will link it
@@ -26,8 +27,8 @@ product intent belong in a tool or an adapter rather than in the format everyone
 1. Open an issue describing the problem, not just the proposed field.
 2. If it is accepted, the change touches `schema.json`, `SPEC.md`, `CHANGELOG.md`, and the version
    marker together, with conformance fixtures covering it.
-3. Additive changes are a minor version. Nothing that would invalidate an existing document ships
-   without a major version and a migration note.
+3. A change is a minor version only if old documents and old tools both keep working. Everything else
+   needs a major version and a migration note. [SPEC.md section 9](SPEC.md#versioning) has the table.
 
 ## Testing
 

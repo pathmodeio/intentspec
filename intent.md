@@ -11,7 +11,7 @@ evidence:
 outcomes:
   - "Every conforming implementation accepts all valid corpus fixtures and rejects all invalid corpus fixtures"
   - "A repository owner can describe the objective, at least one observable outcome, constraints, edge cases, and verification in one intent.md file"
-  - "The normative specification, JSON Schema, examples, and conformance corpus agree on IntentSpec v1.2"
+  - "The normative specification, JSON Schema, examples, and conformance corpus agree on IntentSpec v1.3"
 constraints:
   - "The format must remain usable as plain Markdown without a Pathmode account or proprietary parser"
   - "Committed evidence must use repo-safe summaries and references, never raw private source material"

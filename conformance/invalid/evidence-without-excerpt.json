@@ -1,5 +1,5 @@
 {
-  "_reason": "An evidence item requires both 'type' and 'excerpt'. See SPEC.md section 6: in a repo-safe document the excerpt is a summary or reference, but it must be present.",
+  "_reason": "An evidence item requires both 'type' and 'excerpt'. See SPEC.md section 8: in a repo-safe document the excerpt is a summary or reference, but it must be present.",
   "id": "invalid-005",
   "status": "draft",
   "objective": "Analysts re-filter the weekly export by hand every Monday.",

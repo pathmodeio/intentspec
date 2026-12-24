@@ -8,9 +8,9 @@ filename and the four questions.
 
 This repository uses the format for its own product boundary: [read its intent.md](intent.md).
 
-- **Specification:** [SPEC.md](SPEC.md) (v1.2, normative)
+- **Specification:** [SPEC.md](SPEC.md) (v1.3, the only normative text)
 - **JSON Schema:** [schema.json](schema.json), also served at `https://intentspec.org/schema.json`
-- **Human-readable site:** [intentspec.org](https://intentspec.org)
+- **Site:** [intentspec.org](https://intentspec.org), which shows the same specification
 
 ## What it is for
 
@@ -49,7 +49,7 @@ Other adapters are welcome, including ones nobody here wrote.
 ## Repo-safe evidence
 
 `intent.md` usually lives in a git repository, which means everyone who clones it can read it,
-permanently. [SPEC.md section 6](SPEC.md#6-the-repo-safe-profile) defines the **repo-safe
+permanently. [SPEC.md section 8](SPEC.md#repo-safe) defines the **repo-safe
 profile** normatively: summaries and references in the committed file, raw evidence and
 authenticated attribution somewhere that can actually protect them.
 
@@ -60,7 +60,8 @@ dashboard name, a link, or a one-line paraphrase.
 ## Conformance
 
 An implementation conforms if it accepts everything in `conformance/valid/` and rejects everything
-in `conformance/invalid/`. Each invalid fixture states what it violates.
+in `conformance/invalid/`, for the forms it reads. Each invalid fixture states what it violates. One
+that reads `intent.md` also has to produce the models in `conformance/normalization-corpus.json`.
 
 ```bash
 npm install
